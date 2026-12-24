@@ -3,655 +3,449 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Memory Allocation Simulator</title>
-  <!-- Tailwind CSS CDN -->
+  <title>Memory Allocation Algorithms Simulator</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Font: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: #f8fafc;
-    }
-    /* Subtle diagonal stripes for unused/free memory segments */
-    .free-stripes {
+    /* Diagonal hatch pattern like OS textbook slides */
+    .hatched-allocated {
       background-image: repeating-linear-gradient(
         -45deg,
-        #f1f5f9,
-        #f1f5f9 8px,
-        #e2e8f0 8px,
-        #e2e8f0 16px
+        rgba(37, 99, 235, 0.18),
+        rgba(37, 99, 235, 0.18) 6px,
+        rgba(37, 99, 235, 0.34) 6px,
+        rgba(37, 99, 235, 0.34) 12px
       );
+    }
+    .memory-strip {
+      display: flex;
+      width: 100%;
+      min-width: 680px;
+      border: 2px solid #1e3a8a;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #ffffff;
     }
   </style>
 </head>
-<body class="text-slate-800 antialiased py-8 px-4">
-
-  <!-- Main Centered Container -->
-  <div class="max-w-4xl mx-auto space-y-6">
+<body class="bg-slate-50 text-slate-800 min-h-screen py-8 px-4">
+  <div class="max-w-5xl mx-auto space-y-6">
 
     <!-- Header -->
-    <header class="text-center space-y-1">
-      <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-        Memory Allocation Simulator
-      </h1>
-      <p class="text-sm text-slate-500">
-        First Fit, Best Fit, Worst Fit &amp; Next Fit
-      </p>
-    </header>
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900">Memory Allocation Simulator</h1>
+        <p class="text-sm text-slate-500">Contiguous Memory Partitioning — First Fit, Next Fit, Best Fit & Worst Fit</p>
+      </div>
+      <button onclick="loadSampleData()" class="px-4 py-2 text-sm font-medium bg-white border border-slate-300 rounded-lg hover:bg-slate-100 transition shadow-sm">
+        Load Slide Example
+      </button>
+    </div>
 
-    <!-- =================================================================== -->
-    <!-- CARD 1: CONFIGURATION & INPUTS                                      -->
-    <!-- =================================================================== -->
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-6">
-
-      <!-- Card Header + Utility Buttons -->
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
-        <div class="flex items-center gap-3">
-          <h2 class="text-lg font-semibold text-slate-900">1. Configuration &amp; Inputs</h2>
-          <span id="error-msg" class="hidden text-xs font-medium text-red-600 bg-red-50 px-3 py-1 rounded-lg border border-red-200"></span>
-        </div>
-        <div class="flex items-center gap-2">
-          <button
-            id="btn-sample"
-            type="button"
-            class="px-3.5 py-2 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs sm:text-sm font-medium transition cursor-pointer"
-          >
-            Load Sample Data
-          </button>
-          <button
-            id="btn-reset"
-            type="button"
-            class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 text-xs sm:text-sm font-medium transition cursor-pointer"
-          >
-            Reset
-          </button>
-        </div>
+    <!-- Card 1: Algorithm & Inputs -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-5">
+      <!-- Algorithm Tabs -->
+      <div class="flex flex-wrap gap-2" id="algoTabs">
+        <button data-algo="first" class="algo-btn px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white">First Fit</button>
+        <button data-algo="next" class="algo-btn px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Next Fit</button>
+        <button data-algo="best" class="algo-btn px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Best Fit</button>
+        <button data-algo="worst" class="algo-btn px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Worst Fit</button>
       </div>
 
-      <!-- Algorithm Selector Tabs -->
-      <div class="space-y-2">
-        <label class="block text-sm font-medium text-slate-700">Select Allocation Algorithm</label>
-        <div id="algo-tabs" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <button type="button" data-algo="FIRST_FIT" class="algo-tab px-3 py-2.5 rounded-xl text-sm font-medium border transition cursor-pointer">
-            First Fit
-          </button>
-          <button type="button" data-algo="BEST_FIT" class="algo-tab px-3 py-2.5 rounded-xl text-sm font-medium border transition cursor-pointer">
-            Best Fit
-          </button>
-          <button type="button" data-algo="WORST_FIT" class="algo-tab px-3 py-2.5 rounded-xl text-sm font-medium border transition cursor-pointer">
-            Worst Fit
-          </button>
-          <button type="button" data-algo="NEXT_FIT" class="algo-tab px-3 py-2.5 rounded-xl text-sm font-medium border transition cursor-pointer">
-            Next Fit
-          </button>
-        </div>
-        <p id="algo-desc" class="text-xs text-slate-500 pt-0.5">
-          Allocates each process to the first memory block that is large enough.
-        </p>
-      </div>
-
-      <!-- Side-by-Side Editable Columns: Memory Blocks & Processes -->
+      <!-- Inputs Grid -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-        <!-- Column 1: Memory Blocks (Partitions) -->
-        <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-semibold text-slate-800">Memory Blocks (Partitions)</h3>
-            <button
-              id="btn-add-block"
-              type="button"
-              class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition cursor-pointer"
-            >
-              + Add Block
-            </button>
+        <!-- Memory Partitions -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-semibold text-slate-700">Memory Partitions / Holes (KB)</h2>
+            <button onclick="addBlock()" class="text-xs font-medium text-blue-600 hover:underline">+ Add Partition</button>
           </div>
-          <div id="blocks-list" class="space-y-2">
-            <!-- Block input rows rendered by JS -->
-          </div>
+          <div id="blocksList" class="space-y-2"></div>
         </div>
 
-        <!-- Column 2: Processes -->
-        <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-semibold text-slate-800">Processes</h3>
-            <button
-              id="btn-add-process"
-              type="button"
-              class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition cursor-pointer"
-            >
-              + Add Process
-            </button>
+        <!-- Processes -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-semibold text-slate-700">Incoming Processes (KB)</h2>
+            <button onclick="addProcess()" class="text-xs font-medium text-blue-600 hover:underline">+ Add Process</button>
           </div>
-          <div id="processes-list" class="space-y-2">
-            <!-- Process input rows rendered by JS -->
-          </div>
+          <div id="processesList" class="space-y-2"></div>
         </div>
-
       </div>
 
-      <!-- Primary Action Button -->
-      <div class="flex justify-end pt-1">
-        <button
-          id="btn-simulate"
-          type="button"
-          class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer"
-        >
+      <div class="pt-2 border-t border-slate-100 flex justify-end">
+        <button onclick="simulate()" class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm transition">
           Simulate Allocation
         </button>
       </div>
-    </section>
+    </div>
 
-    <!-- =================================================================== -->
-    <!-- CARD 2: VISUAL MEMORY MAP                                           -->
-    <!-- =================================================================== -->
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-        <h2 class="text-lg font-semibold text-slate-900">2. Visual Memory Map</h2>
-        <span id="active-algo-badge" class="text-xs font-semibold text-blue-700 bg-blue-50 px-3 py-1 rounded-lg border border-blue-100">
-          First Fit
-        </span>
-      </div>
-
-      <!-- Visual Memory Bars Container -->
-      <div id="memory-map" class="space-y-4">
-        <!-- Memory block bars rendered by JS -->
-      </div>
-
-      <!-- Legend -->
-      <div class="flex flex-wrap items-center gap-4 pt-2 border-t border-slate-100 text-xs text-slate-500">
-        <div class="flex items-center gap-1.5">
-          <span class="w-3.5 h-3.5 rounded bg-emerald-500 inline-block"></span>
-          <span>Allocated Process Segment</span>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <span class="w-3.5 h-3.5 rounded border border-slate-300 free-stripes inline-block"></span>
-          <span>Free / Remaining Space</span>
+    <!-- Card 2: Single-Block Contiguous Visual Map (Exact Slide Style) -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg font-bold text-slate-900" id="visualTitle">Visual Memory Map (First Fit)</h2>
+        <div class="flex items-center gap-4 text-xs font-medium text-slate-600">
+          <span class="flex items-center gap-1.5">
+            <span class="w-4 h-4 rounded-sm border border-blue-800 hatched-allocated inline-block"></span>
+            Allocated Process
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="w-4 h-4 rounded-sm border border-blue-800 bg-white inline-block"></span>
+            Free Hole
+          </span>
         </div>
       </div>
-    </section>
 
-    <!-- =================================================================== -->
-    <!-- CARD 3: ALLOCATION TABLE & SUMMARY                                  -->
-    <!-- =================================================================== -->
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h2 class="text-lg font-semibold text-slate-900">3. Allocation Table &amp; Summary</h2>
+      <!-- Strip 1: Initial Memory -->
+      <div class="overflow-x-auto pb-2">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">1. Initial Memory (Before Allocation)</p>
+        <div id="initialLabels" class="flex min-w-[680px] text-xs font-semibold text-slate-600 mb-1"></div>
+        <div id="initialStrip" class="memory-strip h-14"></div>
       </div>
 
-      <!-- Result Table -->
+      <!-- Strip 2: After Allocation -->
+      <div class="overflow-x-auto pb-2">
+        <p class="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-2">2. Memory After Allocation (Single Contiguous Bar)</p>
+        <div id="finalLabels" class="flex min-w-[680px] text-xs font-semibold text-slate-600 mb-1"></div>
+        <div id="finalStrip" class="memory-strip h-16"></div>
+      </div>
+
+      <!-- Failed Allocation Alert (if any) -->
+      <div id="failedAlert" class="hidden rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700 font-medium"></div>
+    </div>
+
+    <!-- Card 3: Allocation Result Table & Summary -->
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 space-y-5">
+      <h2 class="text-lg font-bold text-slate-900">Allocation Details</h2>
+
       <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
+        <table class="w-full text-sm text-left border-collapse">
           <thead>
-            <tr class="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-600">
-              <th class="py-3 px-3 rounded-tl-lg">Process ID</th>
-              <th class="py-3 px-3">Process Size (KB)</th>
-              <th class="py-3 px-3">Allocated Block</th>
-              <th class="py-3 px-3">Block Remaining After (KB)</th>
-              <th class="py-3 px-3 rounded-tr-lg">Status</th>
+            <tr class="bg-slate-100 text-slate-600 border-b border-slate-200">
+              <th class="py-2.5 px-3 font-semibold">Process</th>
+              <th class="py-2.5 px-3 font-semibold">Process Size</th>
+              <th class="py-2.5 px-3 font-semibold">Allocated Partition</th>
+              <th class="py-2.5 px-3 font-semibold">Remaining Hole</th>
+              <th class="py-2.5 px-3 font-semibold">Status</th>
             </tr>
           </thead>
-          <tbody id="result-table-body" class="divide-y divide-slate-100 text-sm">
-            <!-- Result rows rendered by JS -->
-          </tbody>
+          <tbody id="resultTable" class="divide-y divide-slate-100"></tbody>
         </table>
       </div>
 
-      <!-- 4 Summary Metric Boxes -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
-        <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
-          <p class="text-xs font-medium text-slate-500">Total Memory</p>
-          <p id="stat-total" class="text-lg sm:text-xl font-bold text-slate-900 mt-1">0 KB</p>
+      <!-- Summary Cards -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2">
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+          <div class="text-xs text-slate-500">Total Memory</div>
+          <div id="statTotal" class="text-lg font-bold text-slate-800">0 KB</div>
         </div>
-        <div class="rounded-xl bg-blue-50/70 border border-blue-100 p-4">
-          <p class="text-xs font-medium text-blue-700">Used Memory</p>
-          <p id="stat-used" class="text-lg sm:text-xl font-bold text-blue-800 mt-1">0 KB</p>
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-3">
+          <div class="text-xs text-blue-600">Used Memory</div>
+          <div id="statUsed" class="text-lg font-bold text-blue-800">0 KB</div>
         </div>
-        <div class="rounded-xl bg-amber-50/70 border border-amber-100 p-4">
-          <p class="text-xs font-medium text-amber-700">Free / Unused Memory</p>
-          <p id="stat-free" class="text-lg sm:text-xl font-bold text-amber-800 mt-1">0 KB</p>
+        <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-3">
+          <div class="text-xs text-emerald-600">Free Memory</div>
+          <div id="statFree" class="text-lg font-bold text-emerald-800">0 KB</div>
         </div>
-        <div class="rounded-xl bg-emerald-50/70 border border-emerald-100 p-4">
-          <p class="text-xs font-medium text-emerald-700">Processes Allocated</p>
-          <p id="stat-allocated" class="text-lg sm:text-xl font-bold text-emerald-800 mt-1">0 / 0</p>
+        <div class="bg-amber-50 border border-amber-200 rounded-lg p-3">
+          <div class="text-xs text-amber-600">Processes Allocated</div>
+          <div id="statCount" class="text-lg font-bold text-amber-800">0 / 0</div>
         </div>
       </div>
-    </section>
+    </div>
 
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- JAVASCRIPT: CLEAN, MODULAR & BEGINNER-FRIENDLY                        -->
-  <!-- ===================================================================== -->
   <script>
-    // Distinct colors for allocated process segments
-    const PROCESS_COLORS = [
-      { bg: '#10b981', text: '#ffffff' }, // Emerald
-      { bg: '#6366f1', text: '#ffffff' }, // Indigo
-      { bg: '#f59e0b', text: '#ffffff' }, // Amber
-      { bg: '#f43f5e', text: '#ffffff' }, // Rose
-      { bg: '#0ea5e9', text: '#ffffff' }, // Sky
-      { bg: '#8b5cf6', text: '#ffffff' }, // Violet
-      { bg: '#14b8a6', text: '#ffffff' }, // Teal
-      { bg: '#ec4899', text: '#ffffff' }, // Pink
-    ];
+    let currentAlgo = "first";
+    let blocks = [100, 500, 200, 300, 600];
+    let processes = [212, 417, 112, 426];
 
-    // Algorithm metadata
-    const ALGO_INFO = {
-      FIRST_FIT: {
-        name: 'First Fit',
-        desc: 'Scans blocks from the start and allocates the process to the first block with enough remaining space.',
-      },
-      BEST_FIT: {
-        name: 'Best Fit',
-        desc: 'Searches all blocks and picks the smallest block that can still fit the process (minimizes leftover space).',
-      },
-      WORST_FIT: {
-        name: 'Worst Fit',
-        desc: 'Searches all blocks and picks the largest available block (leaves the biggest leftover space).',
-      },
-      NEXT_FIT: {
-        name: 'Next Fit',
-        desc: 'Like First Fit, but continues searching from the block where the last allocation occurred (wrapping around).',
-      },
+    const algoNames = {
+      first: "First Fit",
+      next: "Next Fit",
+      best: "Best Fit",
+      worst: "Worst Fit"
     };
 
-    // Classic OS textbook sample data
-    const SAMPLE_BLOCKS = [100, 500, 200, 300, 600];
-    const SAMPLE_PROCESSES = [212, 417, 112, 426];
-
-    // Application State
-    let selectedAlgo = 'FIRST_FIT';
-    let blocks = [];     // Array of numbers (KB)
-    let processes = [];  // Array of numbers (KB)
-
-    // DOM References
-    const errorMsgEl = document.getElementById('error-msg');
-    const algoDescEl = document.getElementById('algo-desc');
-    const activeAlgoBadgeEl = document.getElementById('active-algo-badge');
-    const blocksListEl = document.getElementById('blocks-list');
-    const processesListEl = document.getElementById('processes-list');
-    const memoryMapEl = document.getElementById('memory-map');
-    const resultTableBodyEl = document.getElementById('result-table-body');
-    const statTotalEl = document.getElementById('stat-total');
-    const statUsedEl = document.getElementById('stat-used');
-    const statFreeEl = document.getElementById('stat-free');
-    const statAllocatedEl = document.getElementById('stat-allocated');
-
-    // Show or clear inline error message
-    function setError(msg) {
-      if (!msg) {
-        errorMsgEl.classList.add('hidden');
-        errorMsgEl.textContent = '';
-      } else {
-        errorMsgEl.textContent = msg;
-        errorMsgEl.classList.remove('hidden');
-      }
-    }
-
-    // Highlight the active algorithm tab
-    function updateAlgoTabs() {
-      document.querySelectorAll('.algo-tab').forEach(btn => {
-        const isActive = btn.dataset.algo === selectedAlgo;
-        if (isActive) {
-          btn.className = 'algo-tab px-3 py-2.5 rounded-xl text-sm font-semibold border border-blue-600 bg-blue-600 text-white shadow-sm transition cursor-pointer';
-        } else {
-          btn.className = 'algo-tab px-3 py-2.5 rounded-xl text-sm font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition cursor-pointer';
-        }
-      });
-      algoDescEl.textContent = ALGO_INFO[selectedAlgo].desc;
-      activeAlgoBadgeEl.textContent = ALGO_INFO[selectedAlgo].name;
-    }
-
-    // Render editable Memory Blocks list
-    function renderBlocksInput() {
-      blocksListEl.innerHTML = blocks.map((size, idx) => `
-        <div class="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200">
-          <span class="text-sm font-medium text-slate-700 w-20">Block ${idx + 1}</span>
-          <div class="flex items-center gap-1.5 flex-1">
-            <input
-              type="number"
-              min="1"
-              value="${size}"
-              onchange="updateBlock(${idx}, this.value)"
-              class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-slate-800 focus:border-blue-500 focus:outline-none"
-            />
-            <span class="text-xs font-medium text-slate-400">KB</span>
-          </div>
-          <button
-            type="button"
-            onclick="deleteBlock(${idx})"
-            title="Delete Block ${idx + 1}"
-            class="w-8 h-8 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 font-bold text-lg leading-none transition cursor-pointer"
-          >&times;</button>
-        </div>
-      `).join('');
-    }
-
-    // Render editable Processes list
-    function renderProcessesInput() {
-      processesListEl.innerHTML = processes.map((size, idx) => `
-        <div class="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200">
-          <span class="text-sm font-medium text-slate-700 w-20">P${idx + 1}</span>
-          <div class="flex items-center gap-1.5 flex-1">
-            <input
-              type="number"
-              min="1"
-              value="${size}"
-              onchange="updateProcess(${idx}, this.value)"
-              class="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm text-slate-800 focus:border-blue-500 focus:outline-none"
-            />
-            <span class="text-xs font-medium text-slate-400">KB</span>
-          </div>
-          <button
-            type="button"
-            onclick="deleteProcess(${idx})"
-            title="Delete P${idx + 1}"
-            class="w-8 h-8 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 font-bold text-lg leading-none transition cursor-pointer"
-          >&times;</button>
-        </div>
-      `).join('');
-    }
-
-    // Input Update Handlers
-    function updateBlock(idx, val) {
-      const num = parseInt(val, 10);
-      blocks[idx] = isNaN(num) ? 0 : num;
-    }
-
-    function updateProcess(idx, val) {
-      const num = parseInt(val, 10);
-      processes[idx] = isNaN(num) ? 0 : num;
-    }
-
-    function addBlock() {
-      blocks.push(250);
-      renderBlocksInput();
-      setError('');
-    }
-
-    function deleteBlock(idx) {
-      if (blocks.length <= 1) {
-        setError('At least 1 memory block is required.');
-        return;
-      }
-      blocks.splice(idx, 1);
-      renderBlocksInput();
-      setError('');
-    }
-
-    function addProcess() {
-      processes.push(150);
-      renderProcessesInput();
-      setError('');
-    }
-
-    function deleteProcess(idx) {
-      if (processes.length <= 1) {
-        setError('At least 1 process is required.');
-        return;
-      }
-      processes.splice(idx, 1);
-      renderProcessesInput();
-      setError('');
-    }
-
-    function loadSampleData() {
-      blocks = [...SAMPLE_BLOCKS];
-      processes = [...SAMPLE_PROCESSES];
-      renderBlocksInput();
-      renderProcessesInput();
-      setError('');
-      simulate();
-    }
-
-    function resetInputs() {
-      blocks = [200, 400];
-      processes = [100, 150];
-      renderBlocksInput();
-      renderProcessesInput();
-      setError('');
-      simulate();
-    }
-
-    // =========================================================================
-    // CORE MEMORY ALLOCATION ENGINE
-    // =========================================================================
-    function simulate() {
-      setError('');
-
-      // Validate all inputs
-      for (let i = 0; i < blocks.length; i++) {
-        if (isNaN(blocks[i]) || blocks[i] < 1) {
-          setError(`Block ${i + 1} size must be at least 1 KB.`);
-          return;
-        }
-      }
-      for (let i = 0; i < processes.length; i++) {
-        if (isNaN(processes[i]) || processes[i] < 1) {
-          setError(`P${i + 1} size must be at least 1 KB.`);
-          return;
-        }
-      }
-
-      // Create working copies of memory blocks
-      const blockStates = blocks.map((size, i) => ({
-        id: `Block ${i + 1}`,
-        originalSize: size,
-        remainingSize: size,
-        allocations: [], // { processId, size, colorIndex }
-      }));
-
-      const allocationResults = [];
-      let nextFitPointer = 0; // Tracks last allocated block index for Next Fit
-
-      // Allocate each process according to the selected algorithm
-      processes.forEach((procSize, pIdx) => {
-        const processId = `P${pIdx + 1}`;
-        let chosenIndex = -1;
-
-        if (selectedAlgo === 'FIRST_FIT') {
-          for (let b = 0; b < blockStates.length; b++) {
-            if (blockStates[b].remainingSize >= procSize) {
-              chosenIndex = b;
-              break;
-            }
-          }
-        } else if (selectedAlgo === 'BEST_FIT') {
-          for (let b = 0; b < blockStates.length; b++) {
-            if (blockStates[b].remainingSize >= procSize) {
-              if (
-                chosenIndex === -1 ||
-                blockStates[b].remainingSize < blockStates[chosenIndex].remainingSize
-              ) {
-                chosenIndex = b;
-              }
-            }
-          }
-        } else if (selectedAlgo === 'WORST_FIT') {
-          for (let b = 0; b < blockStates.length; b++) {
-            if (blockStates[b].remainingSize >= procSize) {
-              if (
-                chosenIndex === -1 ||
-                blockStates[b].remainingSize > blockStates[chosenIndex].remainingSize
-              ) {
-                chosenIndex = b;
-              }
-            }
-          }
-        } else if (selectedAlgo === 'NEXT_FIT') {
-          const n = blockStates.length;
-          for (let step = 0; step < n; step++) {
-            const b = (nextFitPointer + step) % n;
-            if (blockStates[b].remainingSize >= procSize) {
-              chosenIndex = b;
-              nextFitPointer = b; // Resume next search from this block
-              break;
-            }
-          }
-        }
-
-        // Record allocation outcome
-        if (chosenIndex !== -1) {
-          const targetBlock = blockStates[chosenIndex];
-          targetBlock.remainingSize -= procSize;
-          targetBlock.allocations.push({
-            processId,
-            size: procSize,
-            colorIndex: pIdx,
-          });
-
-          allocationResults.push({
-            processId,
-            size: procSize,
-            blockId: targetBlock.id,
-            remainingAfter: targetBlock.remainingSize,
-            allocated: true,
-            colorIndex: pIdx,
-          });
-        } else {
-          allocationResults.push({
-            processId,
-            size: procSize,
-            blockId: null,
-            remainingAfter: null,
-            allocated: false,
-            colorIndex: pIdx,
-          });
-        }
-      });
-
-      renderMemoryMap(blockStates);
-      renderResultsAndSummary(blockStates, allocationResults);
-    }
-
-    // =========================================================================
-    // RENDER CARD 2: VISUAL MEMORY MAP
-    // =========================================================================
-    function renderMemoryMap(blockStates) {
-      memoryMapEl.innerHTML = blockStates.map(block => {
-        const usedSize = block.originalSize - block.remainingSize;
-
-        // Build colored segments for each allocated process in this block
-        const processSegments = block.allocations.map(alloc => {
-          const widthPct = (alloc.size / block.originalSize) * 100;
-          const color = PROCESS_COLORS[alloc.colorIndex % PROCESS_COLORS.length];
-          return `
-            <div
-              class="h-full flex flex-col items-center justify-center px-2 text-xs font-semibold border-r border-white/40 overflow-hidden whitespace-nowrap"
-              style="width: ${widthPct}%; min-width: 56px; background-color: ${color.bg}; color: ${color.text};"
-              title="${alloc.processId}: ${alloc.size} KB"
-            >
-              <span>${alloc.processId}</span>
-              <span class="text-[11px] opacity-90">${alloc.size} KB</span>
-            </div>
-          `;
-        }).join('');
-
-        // Build free space segment if any space remains
-        const freePct = (block.remainingSize / block.originalSize) * 100;
-        const freeSegment = block.remainingSize > 0
-          ? `
-            <div
-              class="h-full flex items-center justify-center px-2 text-xs font-medium text-slate-600 free-stripes overflow-hidden whitespace-nowrap"
-              style="width: ${freePct}%; min-width: 68px;"
-              title="Free Space: ${block.remainingSize} KB"
-            >
-              Free: ${block.remainingSize} KB
-            </div>
-          `
-          : '';
-
-        return `
-          <div class="space-y-1.5">
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-              <div class="flex items-center gap-2">
-                <span class="font-semibold text-slate-800">${block.id}</span>
-                <span class="text-slate-500">Total: ${block.originalSize} KB</span>
-              </div>
-              <div class="text-xs text-slate-500">
-                Used: <span class="font-semibold text-slate-700">${usedSize} KB</span>
-                &nbsp;|&nbsp;
-                Free: <span class="font-semibold text-slate-700">${block.remainingSize} KB</span>
-              </div>
-            </div>
-
-            <!-- Proportional Horizontal Block Bar -->
-            <div class="w-full h-12 rounded-xl border border-slate-300 bg-slate-100 flex overflow-hidden">
-              ${processSegments}
-              ${freeSegment}
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    // =========================================================================
-    // RENDER CARD 3: ALLOCATION TABLE & SUMMARY
-    // =========================================================================
-    function renderResultsAndSummary(blockStates, results) {
-      resultTableBodyEl.innerHTML = results.map(r => {
-        const dotColor = PROCESS_COLORS[r.colorIndex % PROCESS_COLORS.length].bg;
-        const blockCell = r.allocated
-          ? `<span class="font-medium text-slate-800">${r.blockId}</span>`
-          : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-red-50 text-red-700 border border-red-200">Not Allocated</span>`;
-
-        const remainingCell = r.allocated
-          ? `<span class="text-slate-700 font-medium">${r.remainingAfter} KB</span>`
-          : `<span class="text-slate-400">—</span>`;
-
-        const statusBadge = r.allocated
-          ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Allocated</span>`
-          : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-red-50 text-red-700 border border-red-200">Failed</span>`;
-
-        return `
-          <tr class="hover:bg-slate-50/70">
-            <td class="py-3 px-3 font-semibold text-slate-800">
-              <span class="inline-block w-2.5 h-2.5 rounded-full mr-2" style="background-color: ${dotColor};"></span>
-              ${r.processId}
-            </td>
-            <td class="py-3 px-3 text-slate-600">${r.size} KB</td>
-            <td class="py-3 px-3">${blockCell}</td>
-            <td class="py-3 px-3">${remainingCell}</td>
-            <td class="py-3 px-3">${statusBadge}</td>
-          </tr>
-        `;
-      }).join('');
-
-      // Calculate Summary Metrics
-      const totalMemory = blockStates.reduce((sum, b) => sum + b.originalSize, 0);
-      const freeMemory = blockStates.reduce((sum, b) => sum + b.remainingSize, 0);
-      const usedMemory = totalMemory - freeMemory;
-      const allocatedCount = results.filter(r => r.allocated).length;
-
-      statTotalEl.textContent = `${totalMemory} KB`;
-      statUsedEl.textContent = `${usedMemory} KB`;
-      statFreeEl.textContent = `${freeMemory} KB`;
-      statAllocatedEl.textContent = `${allocatedCount} / ${results.length}`;
-    }
-
-    // Event Listeners
-    document.querySelectorAll('.algo-tab').forEach(btn => {
-      btn.addEventListener('click', () => {
-        selectedAlgo = btn.dataset.algo;
-        updateAlgoTabs();
+    // Tab switching
+    document.querySelectorAll(".algo-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentAlgo = btn.dataset.algo;
+        document.querySelectorAll(".algo-btn").forEach(b => {
+          b.className = "algo-btn px-4 py-2 rounded-lg text-sm font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200";
+        });
+        btn.className = "algo-btn px-4 py-2 rounded-lg text-sm font-semibold bg-blue-600 text-white";
         simulate();
       });
     });
 
-    document.getElementById('btn-sample').addEventListener('click', loadSampleData);
-    document.getElementById('btn-reset').addEventListener('click', resetInputs);
-    document.getElementById('btn-add-block').addEventListener('click', addBlock);
-    document.getElementById('btn-add-process').addEventListener('click', addProcess);
-    document.getElementById('btn-simulate').addEventListener('click', simulate);
+    function renderInputs() {
+      const blocksEl = document.getElementById("blocksList");
+      blocksEl.innerHTML = blocks.map((size, i) => `
+        <div class="flex items-center gap-2">
+          <span class="w-16 text-xs font-semibold text-slate-500">Part ${i + 1}</span>
+          <input type="number" min="1" value="${size}" onchange="blocks[${i}] = Math.max(1, parseInt(this.value) || 0)"
+            class="flex-1 px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <span class="text-xs text-slate-400">KB</span>
+          <button onclick="removeBlock(${i})" class="text-slate-400 hover:text-red-500 px-1.5 font-bold">&times;</button>
+        </div>
+      `).join("");
 
-    // Run automatically on initial page load with sample data
-    window.addEventListener('DOMContentLoaded', () => {
-      updateAlgoTabs();
-      loadSampleData();
-    });
+      const procEl = document.getElementById("processesList");
+      procEl.innerHTML = processes.map((size, i) => `
+        <div class="flex items-center gap-2">
+          <span class="w-16 text-xs font-semibold text-slate-500">P${i + 1}</span>
+          <input type="number" min="1" value="${size}" onchange="processes[${i}] = Math.max(1, parseInt(this.value) || 0)"
+            class="flex-1 px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <span class="text-xs text-slate-400">KB</span>
+          <button onclick="removeProcess(${i})" class="text-slate-400 hover:text-red-500 px-1.5 font-bold">&times;</button>
+        </div>
+      `).join("");
+    }
+
+    function addBlock() {
+      blocks.push(250);
+      renderInputs();
+      simulate();
+    }
+
+    function removeBlock(index) {
+      if (blocks.length <= 1) return;
+      blocks.splice(index, 1);
+      renderInputs();
+      simulate();
+    }
+
+    function addProcess() {
+      processes.push(150);
+      renderInputs();
+      simulate();
+    }
+
+    function removeProcess(index) {
+      if (processes.length <= 1) return;
+      processes.splice(index, 1);
+      renderInputs();
+      simulate();
+    }
+
+    function loadSampleData() {
+      blocks = [100, 500, 200, 300, 600];
+      processes = [212, 417, 112, 426];
+      renderInputs();
+      simulate();
+    }
+
+    function simulate() {
+      // Read latest input values
+      const blockInputs = document.querySelectorAll("#blocksList input");
+      blocks = Array.from(blockInputs).map(inp => Math.max(1, parseInt(inp.value) || 1));
+      const procInputs = document.querySelectorAll("#processesList input");
+      processes = Array.from(procInputs).map(inp => Math.max(1, parseInt(inp.value) || 1));
+
+      // Represent entire RAM as one contiguous array of segments (holes split dynamically)
+      let segments = blocks.map((size, idx) => ({
+        type: "free",
+        size: size,
+        origBlock: idx + 1
+      }));
+
+      let results = [];
+      let nextFitPointer = 0;
+
+      processes.forEach((pSize, pIdx) => {
+        let chosenIndex = -1;
+
+        if (currentAlgo === "first") {
+          for (let i = 0; i < segments.length; i++) {
+            if (segments[i].type === "free" && segments[i].size >= pSize) {
+              chosenIndex = i;
+              break;
+            }
+          }
+        } else if (currentAlgo === "next") {
+          const n = segments.length;
+          for (let step = 0; step < n; step++) {
+            const idx = (nextFitPointer + step) % n;
+            if (segments[idx].type === "free" && segments[idx].size >= pSize) {
+              chosenIndex = idx;
+              break;
+            }
+          }
+        } else if (currentAlgo === "best") {
+          let bestSize = Infinity;
+          for (let i = 0; i < segments.length; i++) {
+            if (segments[i].type === "free" && segments[i].size >= pSize && segments[i].size < bestSize) {
+              bestSize = segments[i].size;
+              chosenIndex = i;
+            }
+          }
+        } else if (currentAlgo === "worst") {
+          let worstSize = -1;
+          for (let i = 0; i < segments.length; i++) {
+            if (segments[i].type === "free" && segments[i].size >= pSize && segments[i].size > worstSize) {
+              worstSize = segments[i].size;
+              chosenIndex = i;
+            }
+          }
+        }
+
+        if (chosenIndex !== -1) {
+          const hole = segments[chosenIndex];
+          const remaining = hole.size - pSize;
+          const allocatedSeg = {
+            type: "allocated",
+            processId: `P${pIdx + 1}`,
+            size: pSize,
+            origBlock: hole.origBlock
+          };
+
+          if (remaining > 0) {
+            const freeSeg = {
+              type: "free",
+              size: remaining,
+              origBlock: hole.origBlock
+            };
+            segments.splice(chosenIndex, 1, allocatedSeg, freeSeg);
+            // Next Fit resumes right from the remaining hole (just like the textbook slide)
+            nextFitPointer = chosenIndex + 1;
+          } else {
+            segments.splice(chosenIndex, 1, allocatedSeg);
+            nextFitPointer = (chosenIndex + 1) % segments.length;
+          }
+
+          results.push({
+            processId: `P${pIdx + 1}`,
+            size: pSize,
+            partition: `Partition ${hole.origBlock}`,
+            remaining: remaining,
+            allocated: true
+          });
+        } else {
+          results.push({
+            processId: `P${pIdx + 1}`,
+            size: pSize,
+            partition: "—",
+            remaining: "—",
+            allocated: false
+          });
+        }
+      });
+
+      renderVisuals(segments, results);
+    }
+
+    function renderVisuals(segments, results) {
+      document.getElementById("visualTitle").textContent = `Visual Memory Map (${algoNames[currentAlgo]})`;
+
+      const totalMemory = blocks.reduce((a, b) => a + b, 0);
+
+      // 1. Initial Memory Single Strip
+      const initialLabels = document.getElementById("initialLabels");
+      const initialStrip = document.getElementById("initialStrip");
+      initialLabels.innerHTML = "";
+      initialStrip.innerHTML = "";
+
+      blocks.forEach((size, idx) => {
+        const pct = (size / totalMemory) * 100;
+
+        initialLabels.innerHTML += `
+          <div style="width: ${pct}%" class="text-center truncate px-0.5">${size}K</div>
+        `;
+
+        initialStrip.innerHTML += `
+          <div style="width: ${pct}%" title="Partition ${idx + 1}: ${size} KB"
+            class="h-full flex items-center justify-center text-xs font-semibold text-slate-700 bg-white ${idx < blocks.length - 1 ? 'border-r-2 border-blue-900' : ''}">
+            <span class="truncate px-1">P${idx + 1} (${size}K)</span>
+          </div>
+        `;
+      });
+
+      // 2. Final Allocated Memory Single Strip
+      const finalLabels = document.getElementById("finalLabels");
+      const finalStrip = document.getElementById("finalStrip");
+      finalLabels.innerHTML = "";
+      finalStrip.innerHTML = "";
+
+      segments.forEach((seg, idx) => {
+        const pct = (seg.size / totalMemory) * 100;
+        const nextSeg = segments[idx + 1];
+        // Thick border between original partitions, thin dashed border inside split partition
+        let borderClass = "";
+        if (nextSeg) {
+          borderClass = (nextSeg.origBlock !== seg.origBlock)
+            ? "border-r-2 border-blue-900"
+            : "border-r border-blue-400";
+        }
+
+        // Top label (size in KB)
+        finalLabels.innerHTML += `
+          <div style="width: ${pct}%" class="text-center truncate px-0.5 ${seg.type === 'allocated' ? 'text-blue-700' : 'text-slate-500'}">
+            ${seg.size}K
+          </div>
+        `;
+
+        // Segment inside single bar
+        if (seg.type === "allocated") {
+          finalStrip.innerHTML += `
+            <div style="width: ${pct}%" title="${seg.processId} (${seg.size} KB) in Partition ${seg.origBlock}"
+              class="h-full hatched-allocated flex flex-col items-center justify-center text-blue-950 font-bold text-xs px-1 overflow-hidden ${borderClass}">
+              <span class="truncate">${seg.processId}</span>
+              <span class="text-[10px] font-semibold truncate">${seg.size}K</span>
+            </div>
+          `;
+        } else {
+          finalStrip.innerHTML += `
+            <div style="width: ${pct}%" title="Free Hole: ${seg.size} KB (Partition ${seg.origBlock})"
+              class="h-full bg-white flex flex-col items-center justify-center text-slate-400 text-[11px] font-medium px-1 overflow-hidden ${borderClass}">
+              <span class="truncate">${seg.size}K</span>
+              <span class="text-[9px] uppercase tracking-wider truncate">Free</span>
+            </div>
+          `;
+        }
+      });
+
+      // Failed Alert
+      const failed = results.filter(r => !r.allocated);
+      const alertBox = document.getElementById("failedAlert");
+      if (failed.length > 0) {
+        const list = failed.map(f => `${f.processId} (${f.size}K)`).join(", ");
+        alertBox.textContent = `Not Allocated: ${list} could not fit into any available memory hole.`;
+        alertBox.classList.remove("hidden");
+      } else {
+        alertBox.classList.add("hidden");
+      }
+
+      // Result Table
+      const tbody = document.getElementById("resultTable");
+      tbody.innerHTML = results.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 font-semibold text-slate-800">${r.processId}</td>
+          <td class="py-2.5 px-3 text-slate-600">${r.size} KB</td>
+          <td class="py-2.5 px-3 text-slate-600">${r.partition}</td>
+          <td class="py-2.5 px-3 text-slate-600">${r.allocated ? r.remaining + " KB" : "—"}</td>
+          <td class="py-2.5 px-3">
+            ${r.allocated
+              ? '<span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-700">Allocated</span>'
+              : '<span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-red-100 text-red-700">Not Allocated</span>'}
+          </td>
+        </tr>
+      `).join("");
+
+      // Summary Stats
+      const usedMemory = results.filter(r => r.allocated).reduce((sum, r) => sum + r.size, 0);
+      const freeMemory = totalMemory - usedMemory;
+      const allocatedCount = results.filter(r => r.allocated).length;
+
+      document.getElementById("statTotal").textContent = `${totalMemory} KB`;
+      document.getElementById("statUsed").textContent = `${usedMemory} KB`;
+      document.getElementById("statFree").textContent = `${freeMemory} KB`;
+      document.getElementById("statCount").textContent = `${allocatedCount} / ${results.length}`;
+    }
+
+    // Initial render
+    renderInputs();
+    simulate();
   </script>
 </body>
 </html>
